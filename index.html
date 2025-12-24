@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CONEXAO | Plataforma Integrada</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            /* Identidade Visual CONEXAO */
+            --brand: #0088cc; /* Azul Telegram/Tech */
+            --brand-dark: #006699;
+            --bg-app: #18191d; /* Fundo Chat Dark */
+            --surface: #24262b; /* Cartões */
+            --input-bg: #121315;
+            --text-main: #ffffff;
+            --text-sec: #8b8d96;
+            --green-money: #2ecc71;
+            --border: rgba(255,255,255,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', sans-serif; }
+        
+        body { 
+            background-color: #0e0f11; 
+            color: var(--text-main); 
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex; 
+            justify-content: center;
+        }
+
+        /* Container Principal (Mobile & Desktop) */
+        .app-container {
+            width: 100%; max-width: 600px; height: 100%; 
+            position: relative; display: flex; flex-direction: column;
+            background: var(--bg-app);
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* --- TELAS --- */
+        .screen { 
+            flex: 1; overflow-y: auto; display: none; 
+            padding-bottom: 80px; /* Espaço para nav */
+            scrollbar-width: thin;
+        }
+        .active-screen { display: flex; flex-direction: column; animation: fade 0.3s ease; }
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- TELA DE LOGIN (ESTILO PREMIUM) --- */
+        #scr-auth {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            align-items: center; justify-content: center; padding: 30px;
+            z-index: 2000; /* Acima de tudo */
+        }
+        
+        .logo-area { text-align: center; margin-bottom: 40px; }
+        .brand-name { font-size: 36px; font-weight: 800; letter-spacing: 2px; color: var(--text-main); text-transform: uppercase; }
+        .brand-sub { font-size: 14px; color: var(--brand); letter-spacing: 4px; margin-top: 5px; }
+
+        .auth-card { width: 100%; max-width: 320px; }
+        
+        /* Modal de Aviso (Apenas Login) */
+        .login-alert {
+            background: rgba(255, 165, 0, 0.15); border: 1px solid orange; 
+            color: #ffcc80; padding: 15px; border-radius: 8px; font-size: 12px;
+            margin-bottom: 20px; text-align: center; line-height: 1.4;
+        }
+
+        /* Inputs e Botões */
+        input, textarea {
+            width: 100%; background: var(--input-bg); border: 1px solid var(--border);
+            color: white; padding: 16px; border-radius: 12px; margin-bottom: 15px;
+            outline: none; transition: 0.3s; font-size: 15px;
+        }
+        input:focus { border-color: var(--brand); }
+
+        .btn {
+            width: 100%; background: var(--brand); color: white; border: none;
+            padding: 16px; border-radius: 12px; font-weight: 600; cursor: pointer;
+            text-transform: uppercase; letter-spacing: 1px; transition: 0.2s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-outline { background: transparent; border: 1px solid var(--brand); color: var(--brand); margin-top: 10px; }
+
+        /* --- CHAT (ESTILO TELEGRAM) --- */
+        .chat-header {
+            padding: 15px; background: var(--surface); border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 15px; position: sticky; top: 0; z-index: 10;
+        }
+        .chat-area { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        
+        .msg-bubble {
+            max-width: 80%; padding: 10px 14px; border-radius: 14px;
+            font-size: 15px; line-height: 1.4; position: relative;
+            word-wrap: break-word;
+        }
+        .msg-left {
+            background: var(--surface); color: var(--text-main); align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+        .msg-right {
+            background: var(--brand); color: white; align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+        .msg-info { font-size: 10px; opacity: 0.7; display: flex; justify-content: flex-end; margin-top: 4px; gap: 5px; }
+        .sender-name { font-size: 11px; font-weight: 700; color: var(--brand); margin-bottom: 3px; display: block; }
+        
+        .chat-input-area {
+            position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 600px; padding: 10px; background: var(--surface);
+            display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border);
+        }
+
+        /* --- MERCADO (MARKETPLACE) --- */
+        .market-header { padding: 20px; text-align: center; background: var(--surface); }
+        .market-grid { padding: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        
+        .product-card {
+            background: var(--surface); border-radius: 12px; overflow: hidden;
+            display: flex; flex-direction: column; border: 1px solid var(--border);
+        }
+        .prod-img { width: 100%; height: 140px; object-fit: cover; background: #000; }
+        .prod-info { padding: 10px; flex: 1; display: flex; flex-direction: column; }
+        .prod-price { color: var(--green-money); font-weight: 700; font-size: 16px; margin: 5px 0; }
+        .prod-seller { font-size: 11px; color: var(--text-sec); margin-top: auto; display: flex; align-items: center; gap: 5px; }
+        
+        /* Botão Flutuante (Add Produto) */
+        .fab {
+            position: fixed; bottom: 90px; right: 20px;
+            width: 56px; height: 56px; background: var(--brand); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; box-shadow: 0 4px 15px rgba(0,136,204,0.4); cursor: pointer;
+            z-index: 100;
+        }
+
+        /* --- PERFIL --- */
+        .profile-header {
+            background: var(--surface); padding: 40px 20px; text-align: center;
+            border-bottom-left-radius: 30px; border-bottom-right-radius: 30px;
+        }
+        .avatar-big {
+            width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+            border: 4px solid var(--bg-app); margin-bottom: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        /* --- NAVEGAÇÃO --- */
+        .nav-bar {
+            position: absolute; bottom: 0; width: 100%; height: 65px;
+            background: var(--surface); display: flex; justify-content: space-around; align-items: center;
+            border-top: 1px solid var(--border); z-index: 500;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-sec); cursor: pointer; font-size: 10px; }
+        .nav-icon { font-size: 24px; transition: 0.2s; }
+        .nav-item.active .nav-icon { color: var(--brand); transform: translateY(-2px); }
+        .nav-item.active { color: var(--brand); }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div id="scr-auth" class="screen active-screen">
+            <div class="logo-area">
+                <div style="font-size: 50px;">🌐</div>
+                <h1 class="brand-name">CONEXAO</h1>
+                <div class="brand-sub">PLATAFORMA INTEGRADA</div>
+            </div>
+
+            <div class="auth-card">
+                <div class="login-alert">
+                    ⚠️ <b>Aviso Importante:</b><br>
+                    Ao acessar a CONEXAO, você concorda com nossos termos de uso e política de privacidade. Mantenha respeito no chat.
+                </div>
+
+                <div id="box-login">
+                    <input id="l-nick" type="text" placeholder="Seu @usuario">
+                    <input id="l-pass" type="password" placeholder="Senha">
+                    <button class="btn" onclick="handleAuth('login')">ENTRAR</button>
+                    <button class="btn btn-outline" onclick="toggleAuth(true)">CRIAR CONTA</button>
+                </div>
+
+                <div id="box-reg" style="display: none;">
+                    <h3 style="text-align:center; margin-bottom:15px;">Nova Identidade</h3>
+                    
+                    <label style="display:block; text-align:center; margin-bottom:15px; color:var(--brand); cursor:pointer;">
+                        <input type="file" id="r-file" hidden onchange="previewAvatar(this)">
+                        <img id="preview-img" src="https://i.imgur.com/vHqB3qS.png" style="width:80px; height:80px; border-radius:50%; object-fit:cover; border:2px dashed var(--brand);">
+                        <br><small>Toque para foto da galeria</small>
+                    </label>
+
+                    <input id="r-nick" type="text" placeholder="Escolha um @usuario">
+                    <input id="r-pass" type="password" placeholder="Crie uma senha">
+                    <button class="btn" onclick="handleAuth('register')">CONFIRMAR CADASTRO</button>
+                    <button class="btn btn-outline" onclick="toggleAuth(false)">VOLTAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="scr-chat" class="screen">
+            <div class="chat-header">
+                <div style="width:40px; height:40px; background:var(--brand); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold;">#</div>
+                <div>
+                    <b>Chat Geral</b>
+                    <div style="font-size:12px; opacity:0.6;">CONEXAO Global • Online</div>
+                </div>
+            </div>
+            <div id="chat-list" class="chat-area"></div>
+            <div style="height: 60px;"></div>
+        </div>
+        
+        <div id="chat-controls" class="chat-input-area" style="display:none;">
+            <input id="chat-msg" type="text" placeholder="Mensagem..." style="margin:0; border-radius:25px;">
+            <button onclick="sendMsg()" style="background:var(--brand); border:none; width:50px; height:50px; border-radius:50%; color:white; cursor:pointer;">➤</button>
+        </div>
+
+        <div id="scr-market" class="screen">
+            <div class="market-header">
+                <h2>Mercado Livre</h2>
+                <p style="opacity:0.6; font-size:13px;">Compre e venda sem limites</p>
+            </div>
+            <div id="market-list" class="market-grid"></div>
+            <div class="fab" onclick="openSellModal()">+</div>
+        </div>
+
+        <div id="scr-profile" class="screen">
+            <div class="profile-header">
+                <img id="p-img" class="avatar-big" src="">
+                <h2 id="p-nick" style="font-size: 24px;"></h2>
+                <p style="color:var(--brand);">Usuário Verificado</p>
+            </div>
+            <div style="padding: 20px;">
+                <h3 style="margin-bottom:15px; border-bottom:1px solid var(--border); padding-bottom:5px;">Configurações</h3>
+                <button class="btn btn-outline" onclick="logout()" style="border-color:#ff4b4b; color:#ff4b4b;">SAIR DA CONTA</button>
+            </div>
+        </div>
+
+        <nav id="main-nav" class="nav-bar" style="display:none;">
+            <div class="nav-item active" onclick="go('scr-chat', this)">
+                <span class="nav-icon">💬</span>
+                <span>Chat</span>
+            </div>
+            <div class="nav-item" onclick="go('scr-market', this)">
+                <span class="nav-icon">🛍️</span>
+                <span>Mercado</span>
+            </div>
+            <div class="nav-item" onclick="go('scr-profile', this)">
+                <span class="nav-icon">👤</span>
+                <span>Perfil</span>
+            </div>
+        </nav>
+
+        <div id="modal-sell" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:2000; align-items:center; justify-content:center; padding:20px;">
+            <div style="background:var(--surface); padding:20px; border-radius:15px; width:100%; max-width:350px;">
+                <h3 style="margin-bottom:15px;">Anunciar Produto</h3>
+                <input id="prod-name" placeholder="Título do anúncio">
+                <input id="prod-price" placeholder="Valor (ex: R$ 50,00)">
+                <input type="file" id="prod-file" hidden onchange="previewProd(this)">
+                <div onclick="document.getElementById('prod-file').click()" style="background:rgba(255,255,255,0.05); padding:20px; text-align:center; border-radius:10px; margin-bottom:15px; cursor:pointer;">
+                    <img id="preview-prod-img" src="" style="display:none; width:100%; height:150px; object-fit:cover; border-radius:8px;">
+                    <span id="lbl-prod-img">📸 Adicionar Foto</span>
+                </div>
+                <button class="btn" onclick="confirmSell()">PUBLICAR</button>
+                <button class="btn btn-outline" onclick="document.getElementById('modal-sell').style.display='none'">CANCELAR</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- SISTEMA CENTRAL (LÓGICA CONECTADA AO SUPABASE) ---
+        const $ = id => document.getElementById(id);
+        
+        const supabaseUrl = 'https://wwmzoogzfwmslrdysaoj.supabase.co';
+        const supabaseKey = 'sb_publishable_UPxL9OHJsN5T2BTQP28TCA_84pmLwAd';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        let user = null;
+        let tempAvatar = "https://i.imgur.com/vHqB3qS.png";
+        let tempProdImg = null;
+
+        function init() {
+            const session = localStorage.getItem('conexao_session');
+            if(session) {
+                user = JSON.parse(session);
+                startApp();
+            }
+        }
+
+        function toggleAuth(isReg) {
+            $('box-login').style.display = isReg ? 'none' : 'block';
+            $('box-reg').style.display = isReg ? 'block' : 'none';
+        }
+
+        function previewAvatar(input) {
+            const file = input.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    tempAvatar = e.target.result;
+                    $('preview-img').src = tempAvatar;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function handleAuth(type) {
+            if(type === 'register') {
+                const nick = $('r-nick').value.trim();
+                const pass = $('r-pass').value.trim();
+                if(!nick || !pass) return alert("Preencha todos os campos!");
+                
+                const formattedNick = (nick.startsWith('@') ? nick : '@'+nick);
+
+                // Cadastrar no Supabase (Tabela 'usuarios')
+                const { data: existing } = await _supabase.from('usuarios').select('*').eq('nick', formattedNick).single();
+                if(existing) return alert("Usuário já existe!");
+
+                const newUser = { nick: formattedNick, pass: btoa(pass), img: tempAvatar };
+                const { error } = await _supabase.from('usuarios').insert([newUser]);
+                
+                if(error) return alert("Erro ao cadastrar");
+                user = newUser;
+            } else {
+                const nick = $('l-nick').value.trim();
+                const pass = $('l-pass').value.trim();
+                const formattedNick = (nick.startsWith('@') ? nick : '@'+nick);
+
+                const { data: found, error } = await _supabase.from('usuarios').select('*').eq('nick', formattedNick).single();
+                
+                if(!found || found.pass !== btoa(pass)) return alert("Dados incorretos.");
+                user = found;
+            }
+            
+            localStorage.setItem('conexao_session', JSON.stringify(user));
+            startApp();
+        }
+
+        function startApp() {
+            $('scr-auth').style.display = 'none';
+            $('main-nav').style.display = 'flex';
+            $('chat-controls').style.display = 'flex';
+            $('p-nick').innerText = user.nick;
+            $('p-img').src = user.img;
+
+            renderChat();
+            subscribeChat(); // Tempo real
+            renderMarket();
+            
+            go('scr-chat', document.querySelectorAll('.nav-item')[0]);
+        }
+
+        function logout() {
+            localStorage.removeItem('conexao_session');
+            location.reload();
+        }
+
+        function go(screenId, navEl) {
+            document.querySelectorAll('.screen').forEach(s => {
+                s.style.display = 'none';
+                s.classList.remove('active-screen');
+            });
+            $(screenId).style.display = 'flex';
+            setTimeout(() => $(screenId).classList.add('active-screen'), 10);
+            $('chat-controls').style.display = (screenId === 'scr-chat') ? 'flex' : 'none';
+            if(navEl) {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                navEl.classList.add('active');
+            }
+        }
+
+        // --- CHAT COM BANCO ---
+        async function renderChat() {
+            const { data } = await _supabase.from('chat').select('*').order('created_at', { ascending: true }).limit(50);
+            if(data) displayChat(data);
+        }
+
+        function displayChat(msgs, append = false) {
+            const list = $('chat-list');
+            const html = msgs.map(m => {
+                const isMe = m.user_nick === user.nick;
+                return `
+                    <div class="msg-bubble ${isMe ? 'msg-right' : 'msg-left'}">
+                        ${!isMe ? `<span class="sender-name">${m.user_nick}</span>` : ''}
+                        ${m.message}
+                        <div class="msg-info">
+                            <span>${new Date(m.created_at || Date.now()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                            ${isMe ? '<span>✓✓</span>' : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            if(append) list.innerHTML += html;
+            else list.innerHTML = html;
+            $('scr-chat').scrollTop = $('scr-chat').scrollHeight;
+        }
+
+        function subscribeChat() {
+            _supabase.channel('public:chat').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat' }, payload => {
+                displayChat([payload.new], true);
+            }).subscribe();
+        }
+
+        async function sendMsg() {
+            const txt = $('chat-msg').value.trim();
+            if(!txt) return;
+            await _supabase.from('chat').insert([{ user_nick: user.nick, message: txt }]);
+            $('chat-msg').value = '';
+        }
+
+        // --- MERCADO COM BANCO ---
+        async function renderMarket() {
+            const { data } = await _supabase.from('mercado').select('*').order('created_at', { ascending: false });
+            if(data) {
+                $('market-list').innerHTML = data.map(p => `
+                    <div class="product-card">
+                        <img src="${p.image_data}" class="prod-img">
+                        <div class="prod-info">
+                            <div style="font-weight:500; margin-bottom:5px;">${p.name}</div>
+                            <div class="prod-price">${p.price}</div>
+                            <div class="prod-seller">
+                                <img src="${p.seller_img}" style="width:20px; height:20px; border-radius:50%;">
+                                ${p.seller_nick}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function openSellModal() { $('modal-sell').style.display = 'flex'; }
+        
+        function previewProd(input) {
+            const file = input.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    tempProdImg = e.target.result;
+                    $('preview-prod-img').src = tempProdImg;
+                    $('preview-prod-img').style.display = 'block';
+                    $('lbl-prod-img').style.display = 'none';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function confirmSell() {
+            const name = $('prod-name').value;
+            const price = $('prod-price').value;
+            if(!name || !price || !tempProdImg) return alert("Preencha tudo!");
+
+            await _supabase.from('mercado').insert([{
+                name: name,
+                price: price,
+                image_data: tempProdImg,
+                seller_nick: user.nick,
+                seller_img: user.img
+            }]);
+            
+            $('modal-sell').style.display = 'none';
+            renderMarket();
+        }
+
+        init();
+    </script>
+</body>
+</html>
